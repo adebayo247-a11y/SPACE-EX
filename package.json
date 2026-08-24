@@ -1,0 +1,32 @@
+{
+  "name": "space-ex",
+  "version": "1.0.0",
+  "description": "Apartment luxury at obudu cattle ranch",
+  "main": "space-ex.js",
+  "scripts": {
+    "start": "node src/space-ex.js",
+    "nodemon": "nodemon src/space-ex.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adebayo247-a11y/SPACE-EX.git"
+  },
+  "keywords": [],
+  "author": "Adebayo oluwatosin",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/adebayo247-a11y/SPACE-EX/issues"
+  },
+  "homepage": "https://github.com/adebayo247-a11y/SPACE-EX#readme",
+  "dependencies": {
+    "cloudinary": "^2.10.1",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.9.3",
+    "multer": "^2.2.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
