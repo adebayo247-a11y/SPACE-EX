@@ -6,12 +6,17 @@ const dotenv = require("dotenv");
 const upload = multer({ dest: 'uploads/' })
 
 dotenv.config();
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+});
 const app = express();
 const PORT = 5000;
 
 app.use(express.json())
 const connectDb = async () => {
-    const connectUrl = "mongodb://localhost:27017/space-ex" || process.env.DB_Url
+    const connectUrl = process.env.DB_Url || "mongodb://localhost:27017/space-ex"
     await mongoose.connect(connectUrl);
     console.log("db connected");
 };
@@ -23,19 +28,18 @@ app.get("/", (req, res) => {
 });
 
 const UserSchema = new mongoose.Schema({
-    userName: { type: "String" },
-    userEmail: { type: "String" },
-    isVerified: { type: "Boolean", default: false }
+    userName: { type: String },
+    userEmail: { type: String },
 }, {
     timestamps: true,
 });
 const UserModel = mongoose.model("user", UserSchema)
 
 const apartmentSchema = new mongoose.Schema({
-    apartmentName: { type: "String" },
-    apartmentAddress: { type: "String" },
-    apartmentEmail: { type: "String" },
-    apartmentImage: { type: "String" },
+    apartmentName: { type: String },
+    apartmentAddress: { type: String },
+    apartmentEmail: { type: String },
+    apartmentImage: { type: String },
 }, {
     timestamps: true,
 });
@@ -98,10 +102,22 @@ app.post("/apartment", upload.single("apartmentImage"), async (req, res) => {
 
         });
     }
-
-    const cloudinaryResult = await cloudinary.uploader.upload(req.file.path, {
+    let cloudinaryResult;
+    try {
+           cloudinaryResult = await cloudinary.uploader.upload(req.file.path, {
         folder: "space_ex_apartments"
+    
     });
+        
+    } catch (err) {
+        console.error("cloudinary error:", err);
+                console.error("cloudinary error:-----------------------------");
+
+        return res.status(500).json({
+            message: "failed to upload image",
+            data: null
+        });
+}
     
     if (!cloudinaryResult || !cloudinaryResult.secure_url) {
         return res.status(500).json({
@@ -122,10 +138,10 @@ app.post("/apartment", upload.single("apartmentImage"), async (req, res) => {
     })
 });
 
-app.get("/apartment/:userEmail", async (req, res) => {
+app.get("/apartment/:email", async (req, res) => {
   const { email } = req.params;
 
-  const apartment = await apartmentModel.findOne({ apartmentEmail: userEmai });
+  const apartment = await apartmentModel.findOne({ apartmentEmail: email });
   if (!apartment) {
     return res.status(404).json({
       message: "apartment not found for this email address",
@@ -140,15 +156,16 @@ app.get("/apartment/:userEmail", async (req, res) => {
 });
 
 app.get("/apartments", async (req, res) => {
-    try {
-        const apartments = await apartmentModel.find();
-        return res.status(200).json({
-            message: "All registered apartments retrieved successfully",
-            data: apartments
-        });
-    } catch (error) {
+    const apartments = await apartmentModel.find().catch((error) => {
         return res.status(500).json({ message: "Server error", error: error.message });
-    }
+    });
+
+    if (!apartments) return;
+
+    return res.status(200).json({
+        message: "All registered apartments retrieved successfully",
+        data: apartments
+    });
 });
 
 
