@@ -38,6 +38,7 @@ const UserModel = mongoose.model("user", UserSchema)
 const apartmentSchema = new mongoose.Schema({
     apartmentName: { type: String },
     apartmentAddress: { type: String },
+    userEmail:{type:String},
     apartmentEmail: { type: String },
     apartmentImage: { type: String },
 }, {
@@ -46,7 +47,7 @@ const apartmentSchema = new mongoose.Schema({
 
 const apartmentModel = mongoose.model("apartment", apartmentSchema)
 
-app.post("/register/login", async (req, res) => {
+app.post("/register", async (req, res) => {
     const { userEmail, userName } = req.body
     
     if (!userEmail || !userName) {
@@ -61,7 +62,8 @@ app.post("/register/login", async (req, res) => {
             message: "email already taken",
             data: null
         })
-    } const user = await UserModel.create({
+    }
+    const user = await UserModel.create({
         userEmail,
         userName,
     });
@@ -86,9 +88,9 @@ app.get("/users/count", async (req, res) => {
 });
 
 app.post("/apartment", upload.single("apartmentImage"), async (req, res) => {
-    const { apartmentAddress, apartmentEmail, apartmentName } = req.body
+    const { apartmentAddress, userEmail, apartmentEmail, apartmentName } = req.body
     
-    if (!apartmentAddress || !apartmentEmail || !req.file || !apartmentName) {
+    if (!apartmentAddress || !userEmail || !apartmentEmail || !req.file || !apartmentName) {
         return res.status(400).json({
             messsage: "please fill all fields for users",
             data: null
@@ -111,7 +113,6 @@ app.post("/apartment", upload.single("apartmentImage"), async (req, res) => {
         
     } catch (err) {
         console.error("cloudinary error:", err);
-                console.error("cloudinary error:-----------------------------");
 
         return res.status(500).json({
             message: "failed to upload image",
@@ -127,6 +128,7 @@ app.post("/apartment", upload.single("apartmentImage"), async (req, res) => {
     }
     const apartment = await apartmentModel.create({
         apartmentAddress,
+        userEmail,
         apartmentEmail,
         apartmentImage: cloudinaryResult.secure_url,
         apartmentName,
@@ -139,33 +141,45 @@ app.post("/apartment", upload.single("apartmentImage"), async (req, res) => {
 });
 
 app.get("/apartment/:email", async (req, res) => {
-  const { email } = req.params;
+  try {
+      const { email } = req.params;
 
-  const apartment = await apartmentModel.findOne({ apartmentEmail: email });
-  if (!apartment) {
-    return res.status(404).json({
-      message: "apartment not found for this email address",
-      data: null,
-    });
-  }
-
-  return res.status(200).json({
-    message: "apartment retrieved successfully",
-    data: apartment,
-  });
-});
-
-app.get("/apartments", async (req, res) => {
-    const apartments = await apartmentModel.find().catch((error) => {
-        return res.status(500).json({ message: "Server error", error: error.message });
-    });
-
-    if (!apartments) return;
+    const apartment = await apartmentModel.findOne({ userEmail: email });
+    
+    if (!apartment) {
+      return res.status(404).json({
+        message: "apartment not found for this email address",
+        data: null,
+      });
+    }
 
     return res.status(200).json({
-        message: "All registered apartments retrieved successfully",
-        data: apartments
+      message: "apartment retrieved successfully",
+      data: apartment,
     });
+    
+  } catch (error) {
+    return res.status(500).json({
+      message: "An internal server error occurred",
+      error: error.message,
+    });
+  }
+});
+
+
+app.get("/apartments", async (req, res) => {
+  try {
+    const apartments = await apartmentModel.find();
+      return res.status(200).json({
+          message: "All registered apartments retrieved successfully",
+          data: apartments
+      });
+  } catch (error) {
+      return res.status(500).json({
+          message: "Server error",
+          error: error.message
+      });
+  }
 });
 
 
